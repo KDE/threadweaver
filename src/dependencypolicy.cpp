@@ -83,15 +83,11 @@ bool DependencyPolicy::removeDependency(JobPointer jobA, JobPointer jobB)
     QMutexLocker l(d->mutex());
 
     // there may be only one (!) occurrence of [this, dep]:
-    QMutableMultiMapIterator<JobPointer, JobPointer> it(d->dependencies());
-    while (it.hasNext()) {
-        it.next();
-        if (it.key() == jobA && it.value() == jobB) {
-            it.remove();
-            TWDEBUG(2, "removed dependency %p->%p.\n", jobA.data(), jobB.data());
-            result = true;
-            break;
-        }
+    auto it = d->depMap_.find(jobA, jobB);
+    if (it != d->depMap_.end()) {
+        d->depMap_.erase(it);
+        TWDEBUG(2, "removed dependency %p->%p.\n", jobA.data(), jobB.data());
+        result = true;
     }
     TWDEBUG(result == false, 2, "cannot remove dependency %p->%p, not found.\n", jobA.data(), jobB.data());
     ENSURE(!d->dependencies().keys(jobB).contains(jobA));
@@ -107,15 +103,15 @@ void DependencyPolicy::resolveDependencies(JobPointer job)
 {
     if (job->success()) {
         QMutexLocker l(d->mutex());
-        QMutableMultiMapIterator<JobPointer, JobPointer> it(d->dependencies());
         // there has to be a better way to do this: (?)
-        while (it.hasNext()) { // we remove all entries where jobs depend on *this* :
-            it.next();
-            if (it.value() == job) {
-                TWDEBUG(2, "resolved dependencies for %p: %p->%p.\n", job.data(), it.key().data(), it.value().data());
-                it.remove();
+        // we remove all entries where jobs depend on *this* :
+        d->depMap_.removeIf([&job](const auto &entry) {
+            if (entry.value() == job) {
+                TWDEBUG(2, "resolved dependencies for %p: %p->%p.\n", job.data(), entry.key().data(), entry.value().data());
+                return true;
             }
-        }
+            return false;
+        });
     }
 }
 
