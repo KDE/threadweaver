@@ -9,7 +9,7 @@
 #ifndef APPENDCHARACTERANDVERIFYJOB_H
 #define APPENDCHARACTERANDVERIFYJOB_H
 
-#include <AppendCharacterJob.h>
+#include "AppendCharacterJob.h"
 
 class AppendCharacterAndVerifyJob : public AppendCharacterJob
 {
